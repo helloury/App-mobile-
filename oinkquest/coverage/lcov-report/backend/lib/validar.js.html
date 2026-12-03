@@ -1,0 +1,247 @@
+
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Code coverage report for backend/lib/validar.js</title>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../../prettify.css" />
+    <link rel="stylesheet" href="../../base.css" />
+    <link rel="shortcut icon" type="image/x-icon" href="../../favicon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style type='text/css'>
+        .coverage-summary .sorter {
+            background-image: url(../../sort-arrow-sprite.png);
+        }
+    </style>
+</head>
+    
+<body>
+<div class='wrapper'>
+    <div class='pad1'>
+        <h1><a href="../../index.html">All files</a> / <a href="index.html">backend/lib</a> validar.js</h1>
+        <div class='clearfix'>
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Statements</span>
+                <span class='fraction'>0/33</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Branches</span>
+                <span class='fraction'>0/40</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Functions</span>
+                <span class='fraction'>0/3</span>
+            </div>
+        
+            
+            <div class='fl pad1y space-right2'>
+                <span class="strong">0% </span>
+                <span class="quiet">Lines</span>
+                <span class='fraction'>0/29</span>
+            </div>
+        
+            
+        </div>
+        <p class="quiet">
+            Press <em>n</em> or <em>j</em> to go to the next uncovered block, <em>b</em>, <em>p</em> or <em>k</em> for the previous block.
+        </p>
+        <template id="filterTemplate">
+            <div class="quiet">
+                Filter:
+                <input type="search" id="fileSearch">
+            </div>
+        </template>
+    </div>
+    <div class='status-line low'></div>
+    <pre><table class="coverage">
+<tr><td class="line-count quiet"><a name='L1'></a><a href='#L1'>1</a>
+<a name='L2'></a><a href='#L2'>2</a>
+<a name='L3'></a><a href='#L3'>3</a>
+<a name='L4'></a><a href='#L4'>4</a>
+<a name='L5'></a><a href='#L5'>5</a>
+<a name='L6'></a><a href='#L6'>6</a>
+<a name='L7'></a><a href='#L7'>7</a>
+<a name='L8'></a><a href='#L8'>8</a>
+<a name='L9'></a><a href='#L9'>9</a>
+<a name='L10'></a><a href='#L10'>10</a>
+<a name='L11'></a><a href='#L11'>11</a>
+<a name='L12'></a><a href='#L12'>12</a>
+<a name='L13'></a><a href='#L13'>13</a>
+<a name='L14'></a><a href='#L14'>14</a>
+<a name='L15'></a><a href='#L15'>15</a>
+<a name='L16'></a><a href='#L16'>16</a>
+<a name='L17'></a><a href='#L17'>17</a>
+<a name='L18'></a><a href='#L18'>18</a>
+<a name='L19'></a><a href='#L19'>19</a>
+<a name='L20'></a><a href='#L20'>20</a>
+<a name='L21'></a><a href='#L21'>21</a>
+<a name='L22'></a><a href='#L22'>22</a>
+<a name='L23'></a><a href='#L23'>23</a>
+<a name='L24'></a><a href='#L24'>24</a>
+<a name='L25'></a><a href='#L25'>25</a>
+<a name='L26'></a><a href='#L26'>26</a>
+<a name='L27'></a><a href='#L27'>27</a>
+<a name='L28'></a><a href='#L28'>28</a>
+<a name='L29'></a><a href='#L29'>29</a>
+<a name='L30'></a><a href='#L30'>30</a>
+<a name='L31'></a><a href='#L31'>31</a>
+<a name='L32'></a><a href='#L32'>32</a>
+<a name='L33'></a><a href='#L33'>33</a>
+<a name='L34'></a><a href='#L34'>34</a>
+<a name='L35'></a><a href='#L35'>35</a>
+<a name='L36'></a><a href='#L36'>36</a>
+<a name='L37'></a><a href='#L37'>37</a>
+<a name='L38'></a><a href='#L38'>38</a>
+<a name='L39'></a><a href='#L39'>39</a>
+<a name='L40'></a><a href='#L40'>40</a>
+<a name='L41'></a><a href='#L41'>41</a>
+<a name='L42'></a><a href='#L42'>42</a>
+<a name='L43'></a><a href='#L43'>43</a>
+<a name='L44'></a><a href='#L44'>44</a>
+<a name='L45'></a><a href='#L45'>45</a>
+<a name='L46'></a><a href='#L46'>46</a>
+<a name='L47'></a><a href='#L47'>47</a>
+<a name='L48'></a><a href='#L48'>48</a>
+<a name='L49'></a><a href='#L49'>49</a>
+<a name='L50'></a><a href='#L50'>50</a>
+<a name='L51'></a><a href='#L51'>51</a>
+<a name='L52'></a><a href='#L52'>52</a>
+<a name='L53'></a><a href='#L53'>53</a>
+<a name='L54'></a><a href='#L54'>54</a>
+<a name='L55'></a><a href='#L55'>55</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span></td><td class="text"><pre class="prettyprint lang-js">// Validação e normalização usadas pelo servidor (sem dependências externas).
+&nbsp;
+export const CATEGORIAS_ACEITAS = <span class="cstat-no" title="statement not covered" >['alimentacao', 'transporte', 'lazer', 'contas', 'outros'];</span>
+export const TIPOS_IMAGEM = <span class="cstat-no" title="statement not covered" >['image/jpeg', 'image/png', 'image/webp'];</span>
+export const LIMITE_BASE64 = <span class="cstat-no" title="statement not covered" >6 * 1024 * 1024;</span> // ~4,5 MB de imagem
+&nbsp;
+// Valida o corpo da requisição. Retorna { ok: true, imagemBase64, mimeType } ou { ok: false, erro }.
+export function <span class="fstat-no" title="function not covered" >validarRequisicao(</span>corpo) {
+<span class="cstat-no" title="statement not covered" >  if (!corpo || typeof corpo !== 'object') <span class="cstat-no" title="statement not covered" >return { ok: false, erro: 'Corpo da requisição inválido.' };</span></span>
+  const { imagemBase64, mimeType } = <span class="cstat-no" title="statement not covered" >corpo;</span>
+<span class="cstat-no" title="statement not covered" >  if (typeof imagemBase64 !== 'string' || imagemBase64.length === 0) {</span>
+<span class="cstat-no" title="statement not covered" >    return { ok: false, erro: 'Envie a foto no campo "imagemBase64".' };</span>
+  }
+<span class="cstat-no" title="statement not covered" >  if (imagemBase64.length &gt; LIMITE_BASE64) {</span>
+<span class="cstat-no" title="statement not covered" >    return { ok: false, erro: 'A foto é muito grande. Tente uma imagem menor.' };</span>
+  }
+<span class="cstat-no" title="statement not covered" >  if (!/^[A-Za-z0-9+/=\s]+$/.test(imagemBase64)) {</span>
+<span class="cstat-no" title="statement not covered" >    return { ok: false, erro: 'A imagem não está em base64 válido.' };</span>
+  }
+<span class="cstat-no" title="statement not covered" >  if (!TIPOS_IMAGEM.includes(mimeType)) {</span>
+<span class="cstat-no" title="statement not covered" >    return { ok: false, erro: 'Formato de imagem não aceito. Use JPEG, PNG ou WebP.' };</span>
+  }
+<span class="cstat-no" title="statement not covered" >  return { ok: true, imagemBase64: imagemBase64.replace(/\s/g, ''), mimeType };</span>
+}
+&nbsp;
+const ISO = <span class="cstat-no" title="statement not covered" >/^\d{4}-\d{2}-\d{2}$/;</span>
+&nbsp;
+function <span class="fstat-no" title="function not covered" >dataValida(</span>texto) {
+<span class="cstat-no" title="statement not covered" >  if (typeof texto !== 'string' || !ISO.test(texto)) <span class="cstat-no" title="statement not covered" >return null;</span></span>
+  const [a, m, d] = <span class="cstat-no" title="statement not covered" >texto.split('-').map(Number);</span>
+  const dt = <span class="cstat-no" title="statement not covered" >new Date(a, m - 1, d);</span>
+<span class="cstat-no" title="statement not covered" >  if (dt.getFullYear() !== a || dt.getMonth() !== m - 1 || dt.getDate() !== d) <span class="cstat-no" title="statement not covered" >return null;</span></span>
+<span class="cstat-no" title="statement not covered" >  return texto;</span>
+}
+&nbsp;
+// Converte a resposta do modelo em itens seguros. Descarta o que não for aproveitável.
+// Valor sai em CENTAVOS (inteiro), no mesmo padrão do app.
+export function <span class="fstat-no" title="function not covered" >normalizarItens(</span>bruto) {
+  const lista = <span class="cstat-no" title="statement not covered" >Array.isArray(bruto?.itens) ? bruto.itens : [];</span>
+  const itens = <span class="cstat-no" title="statement not covered" >[];</span>
+<span class="cstat-no" title="statement not covered" >  for (const it of lista.slice(0, 30)) {</span>
+    const valor = <span class="cstat-no" title="statement not covered" >typeof it?.valor === 'number' ? it.valor : Number(String(it?.valor ?? '').replace(',', '.'));</span>
+<span class="cstat-no" title="statement not covered" >    if (!Number.isFinite(valor) || valor &lt;= 0 || valor &gt; 1_000_000) <span class="cstat-no" title="statement not covered" >continue;</span></span>
+    const descricao = <span class="cstat-no" title="statement not covered" >String(it?.descricao ?? '').trim().slice(0, 35) || 'Item da anotação';</span>
+    const categoria = <span class="cstat-no" title="statement not covered" >CATEGORIAS_ACEITAS.includes(it?.categoria) ? it.categoria : 'outros';</span>
+<span class="cstat-no" title="statement not covered" >    itens.push({</span>
+      descricao,
+      valorCentavos: Math.round(valor * 100),
+      categoria,
+      dataGasto: dataValida(it?.data),
+    });
+  }
+<span class="cstat-no" title="statement not covered" >  return itens;</span>
+}
+&nbsp;</pre></td></tr></table></pre>
+
+                <div class='push'></div><!-- for sticky footer -->
+            </div><!-- /wrapper -->
+            <div class='footer quiet pad2 space-top1 center small'>
+                Code coverage generated by
+                <a href="https://istanbul.js.org/" target="_blank" rel="noopener noreferrer">istanbul</a>
+                at 2026-12-03T13:04:55.796Z
+            </div>
+        <script src="../../prettify.js"></script>
+        <script>
+            window.onload = function () {
+                prettyPrint();
+            };
+        </script>
+        <script src="../../sorter.js"></script>
+        <script src="../../block-navigation.js"></script>
+    </body>
+</html>
+    
