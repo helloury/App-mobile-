@@ -123,9 +123,10 @@ it('recusa nome repetido, ignorando maiúsculas e acentos', () => {
 ### 4.3 Resultado da execução dos testes
 
 Comando: `npm run test:coverage`
-`![alt text](image2.png)
-`![alt text](image.png)
 
+![resultado dos teste parte 1:](image2.png)
+
+![resultado dos testes parte 2:](image.png)
 
 **Meta de cobertura:** 70% mínimo em instruções, ramos, funções e linhas. O limite está configurado em
 `package.json` (`coverageThreshold`): se a cobertura ficar abaixo, o comando falha.
