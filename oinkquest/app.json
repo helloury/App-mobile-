@@ -1,51 +1,40 @@
 {
   "expo": {
-    "name": "OinkQuest",
+    "name": "Oinkquest",
     "slug": "oinkquest",
+    "scheme": "oinkquest",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "oinkquest",
-    "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FAFAFA"
-    },
-    "android": {
-      "package": "com.seuusuario.oinkquest",
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFF0F5"
-      },
-      "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "output": "static",
-      "favicon": "./assets/images/favicon.png"
-    },
+    "userInterfaceStyle": "light",
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "image": "./assets/icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FAFAFA"
         }
-      ],
-      [
-        "expo-image-picker",
-        {
-          "photosPermission": "O OinkQuest usa suas fotos para ler anotações de gastos.",
-          "cameraPermission": "O OinkQuest usa a câmera para fotografar anotações de gastos e registrá-los."
-        }
-      ],
-      "expo-status-bar"
+      ]
     ],
-    "experiments": {
-      "typedRoutes": true,
-      "reactCompiler": true
+    "android": {
+      "package": "com.pichuu.oinkquest",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFF0F5"
+      }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "e98d4c01-2fd9-40f3-9171-a1b6fc9778dd"
+      }
     }
   }
 }
