@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import {
   View,
   Text,
@@ -8,7 +9,6 @@ import {
   Modal,
   TextInput,
   Alert,
-  Share,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -16,7 +16,6 @@ import { gastosStore, somar } from '../../store/gastosStore';
 import { categoriasStore } from '../../store/categoriasStore';
 import { configStore, calcularResumo } from '../../store/configStore';
 import { useStore } from '../../store/useStore';
-import { exportarBackup, importarBackup } from '../../store/backup';
 import { formatar, paraCentavos, paraTexto } from '../../utils/dinheiro';
 import {
   hojeISO,
@@ -29,6 +28,16 @@ import {
   deBR,
 } from '../../utils/datas';
 
+// Dias que faltam até o fim do ciclo, contando hoje (mínimo 1).
+// Usa UTC para o horário de verão não bagunçar a diferença entre as datas.
+function diasRestantesNoCiclo(ciclo) {
+  const [a, m, d] = ciclo.fim.split('-').map(Number);
+  const hoje = new Date();
+  const fim = Date.UTC(a, m - 1, d);
+  const inicioHoje = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  return Math.max(1, Math.round((fim - inicioHoje) / 86400000) + 1);
+}
+
 export default function Dashboard() {
   const insets = useSafeAreaInsets();
   useStore(gastosStore, configStore, categoriasStore);
@@ -37,7 +46,8 @@ export default function Dashboard() {
   const resumo = calcularResumo(config);
   const limiteMensal = resumo.teto;
   const diaCiclo = config.diaVirada;
-  const ciclo = cicloContendo(hojeISO(), diaCiclo);
+  const hoje = hojeISO();
+  const ciclo = cicloContendo(hoje, diaCiclo);
 
   const [categoriaSelecionada, setCategoriaSelecionada] = useState(null);
 
@@ -46,26 +56,30 @@ export default function Dashboard() {
   const [editValor, setEditValor] = useState('');
   const [editData, setEditData] = useState('');
 
-  const [modalBackupVisivel, setModalBackupVisivel] = useState(false);
-  const [textoRestaurar, setTextoRestaurar] = useState('');
-
   // Só entram nos cálculos os gastos do ciclo atual
   const todosGastos = gastosStore.obterGastos();
   const gastosCiclo = todosGastos.filter((g) => dentroDoCiclo(g.dataGasto, ciclo));
   const totalGasto = somar(gastosCiclo);
   const dinheiroDisponivel = Math.max(0, limiteMensal - totalGasto);
 
-  const porcentagemDisponivel = limiteMensal > 0
-    ? Math.max(0, Math.min(100, (dinheiroDisponivel / limiteMensal) * 100))
-    : 0;
+  // Quanto dá para gastar por dia até o fim do ciclo
+  const diasRestantes = diasRestantesNoCiclo(ciclo);
+  const valorDiarioDisponivel =
+    limiteMensal > 0 ? Math.floor(dinheiroDisponivel / diasRestantes) : 0;
 
-  const corBarra = limiteMensal === 0
-    ? '#CED4DA'
-    : porcentagemDisponivel > 40
-    ? '#20C997'
-    : porcentagemDisponivel > 15
-    ? '#FFC107'
-    : '#DC3545';
+  const porcentagemDisponivel =
+    limiteMensal > 0
+      ? Math.max(0, Math.min(100, (dinheiroDisponivel / limiteMensal) * 100))
+      : 0;
+
+  const corBarra =
+    limiteMensal === 0
+      ? '#CED4DA'
+      : porcentagemDisponivel > 40
+      ? '#20C997'
+      : porcentagemDisponivel > 15
+      ? '#FFC107'
+      : '#DC3545';
 
   const categoriasCalculadas = categoriasStore
     .obterCategorias()
@@ -81,7 +95,11 @@ export default function Dashboard() {
     : gastosCiclo
   )
     .slice()
-    .sort((a, b) => b.dataGasto.localeCompare(a.dataGasto) || b.criadoEm - a.criadoEm);
+    .sort(
+      (a, b) =>
+        String(b.dataGasto || '').localeCompare(String(a.dataGasto || '')) ||
+        (b.criadoEm || 0) - (a.criadoEm || 0)
+    );
 
   const nomeFiltro = categoriaSelecionada ? categoriasStore.nomeDe(categoriaSelecionada) : null;
 
@@ -101,6 +119,10 @@ export default function Dashboard() {
     const dataGasto = deBR(editData);
     if (!dataGasto) {
       Alert.alert('Aviso', 'Data inválida. Use o formato dd/mm/aaaa.');
+      return;
+    }
+    if (dataGasto > hojeISO()) {
+      Alert.alert('Aviso', 'A data do gasto não pode ser futura.');
       return;
     }
     gastosStore.atualizarGasto(gastoEditando.id, {
@@ -143,47 +165,38 @@ export default function Dashboard() {
     Alert.alert('Análise dos Ciclos', `Teto: ${formatar(limiteMensal)}\n\n${linhas.join('\n\n')}`);
   }
 
-  async function exportar() {
-    try {
-      await Share.share({ title: 'Backup OinkQuest', message: exportarBackup() });
-    } catch (e) {
-      Alert.alert('Aviso', 'Não foi possível exportar o backup.');
-    }
-  }
-
-  function confirmarRestauracao() {
-    if (!textoRestaurar.trim()) {
-      Alert.alert('Aviso', 'Cole aqui o texto do backup.');
-      return;
-    }
-    Alert.alert(
-      'Restaurar backup',
-      'Isso substitui todos os dados atuais pelos do backup. Continuar?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Restaurar',
-          style: 'destructive',
-          onPress: async () => {
-            const r = await importarBackup(textoRestaurar);
-            if (r.ok) {
-              setTextoRestaurar('');
-              setModalBackupVisivel(false);
-              Alert.alert('Pronto', 'Backup restaurado com sucesso.');
-            } else {
-              Alert.alert('Aviso', r.erro);
-            }
-          },
-        },
-      ]
-    );
-  }
-
   return (
+    
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Card do Orçamento Livre + Valor Diário */}
+         {/* Resumo do Ciclo */}
+        <TouchableOpacity
+          style={styles.cardParametros}
+          onPress={() => router.push('/configurar')}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Editar configuração de renda, gastos fixos e dia de virada"
+        >
+          <View style={styles.cabecalhoParametros}>
+            <View style={{ flex: 1, paddingRight: 8 }}>
+              <Text style={styles.tituloParametros}>
+                Ciclo atual: {rotuloCiclo(ciclo)}
+              </Text>
+              <Text style={styles.subtituloParametros}>
+                Toque para editar
+              </Text>
+            </View>
 
-        {/* Card do Orçamento Livre */}
+            <View style={styles.badgeEditarCiclo}>
+              <Ionicons name="create-outline" size={16} color="#E83E8C" />
+            </View>
+          </View>
+
+          <View style={styles.gradeParametros}>
+          
+          </View>
+        </TouchableOpacity>
         <View style={styles.cardUnificado}>
           <View style={styles.cabecalhoValores}>
             <View>
@@ -218,51 +231,54 @@ export default function Dashboard() {
             <Text style={styles.textoGastoTotal}>Total Gasto: {formatar(totalGasto)}</Text>
           </View>
 
-          {limiteMensal > 0 && (
-            <TouchableOpacity
-              style={styles.botaoAnalise}
-              onPress={abrirAnaliseMeses}
-              activeOpacity={0.8}
+          {/* Faixa do Valor Diário */}
+          <View style={styles.blocoDiarioPainel}>
+            <View style={{ flex: 1, paddingRight: 8 }}>
+              <Text style={styles.labelDiario}>Disponível por dia</Text>
+              <Text style={styles.subDiario}>
+                {limiteMensal === 0
+                  ? 'Configure sua renda para calcular'
+                  : `Restam ${diasRestantes} ${diasRestantes === 1 ? 'dia' : 'dias'} no ciclo`}
+              </Text>
+            </View>
+            <Text
+              style={[
+                styles.valorDiario,
+                {
+                  color:
+                    limiteMensal === 0
+                      ? '#ADB5BD'
+                      : dinheiroDisponivel === 0
+                      ? '#DC3545'
+                      : '#212529',
+                },
+              ]}
             >
-              <Text style={styles.iconeAnalise}>📈</Text>
-              <Text style={styles.textoBotaoAnalise}>Análise dos Outros Meses vs Teto</Text>
-            </TouchableOpacity>
+              {formatar(valorDiarioDisponivel)}
+              <Text style={styles.sufixoDiario}>/dia</Text>
+            </Text>
+          </View>
+
+          {limiteMensal > 0 && (
+           <TouchableOpacity
+  style={styles.botaoAnalise}
+  onPress={abrirAnaliseMeses}
+  activeOpacity={0.75}
+>
+  <View style={styles.esquerdaBotaoAnalise}>
+    <View style={styles.badgeIconeAnalise}>
+      <Ionicons name="stats-chart" size={16} color="#E83E8C" />
+    </View>
+    <View>
+      <Text style={styles.textoBotaoAnalise}>Análise Mensal</Text>
+      <Text style={styles.subtextoBotaoAnalise}>Comparar histórico e evolução</Text>
+    </View>
+  </View>
+
+  <Ionicons name="chevron-forward" size={18} color="#E83E8C" />
+</TouchableOpacity>
           )}
         </View>
-
-        {/* Resumo do Ciclo */}
-        <TouchableOpacity
-          style={styles.cardParametros}
-          onPress={() => router.push('/configurar')}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel="Editar configuração de renda, gastos fixos e dia de virada"
-        >
-          <Text style={styles.tituloParametros}>
-            Ciclo atual: {rotuloCiclo(ciclo)} (vira dia {diaCiclo}) ✏️
-          </Text>
-          <Text style={{ fontSize: 11, color: '#6C757D', marginBottom: 8 }}>
-            Toque para editar renda, gastos fixos e dia de virada
-          </Text>
-          <View style={styles.gradeParametros}>
-            <View style={styles.itemParametro}>
-              <Text style={styles.rotuloParametro}>Salário Base</Text>
-              <Text style={styles.dadoParametro}>{formatar(config.salarioCentavos)}</Text>
-            </View>
-            <View style={styles.itemParametro}>
-              <Text style={styles.rotuloParametro}>Moradia</Text>
-              <Text style={styles.dadoParametro}>{formatar(resumo.moradia)}</Text>
-            </View>
-            <View style={styles.itemParametro}>
-              <Text style={styles.rotuloParametro}>Contas</Text>
-              <Text style={styles.dadoParametro}>{formatar(resumo.contas)}</Text>
-            </View>
-            <View style={styles.itemParametro}>
-              <Text style={styles.rotuloParametro}>Assinaturas</Text>
-              <Text style={styles.dadoParametro}>{formatar(resumo.streamings)}</Text>
-            </View>
-          </View>
-        </TouchableOpacity>
 
         {/* Categorias de Gastos */}
         <View style={styles.secaoTituloLinha}>
@@ -340,66 +356,7 @@ export default function Dashboard() {
             </TouchableOpacity>
           ))
         )}
-
-        {/* Backup dos dados */}
-        <View style={styles.cardBackup}>
-          <Text style={styles.tituloBackup}>Backup dos dados</Text>
-          <Text style={styles.descBackup}>
-            Seus dados ficam só neste aparelho. Exporte uma cópia para não perdê-los.
-          </Text>
-          <View style={styles.linhaBackup}>
-            <TouchableOpacity style={styles.botaoBackup} onPress={exportar} activeOpacity={0.8}>
-              <Text style={styles.textoBotaoBackup}>Exportar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.botaoBackup}
-              onPress={() => setModalBackupVisivel(true)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.textoBotaoBackup}>Restaurar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
       </ScrollView>
-
-      {/* Modal para Restaurar Backup */}
-      <Modal
-        animationType="fade"
-        transparent={true}
-        visible={modalBackupVisivel}
-        onRequestClose={() => setModalBackupVisivel(false)}
-      >
-        <View style={styles.fundoModal}>
-          <View style={styles.conteudoModal}>
-            <Text style={styles.tituloModal}>Restaurar Backup</Text>
-            <Text style={styles.subtituloModal}>
-              Cole abaixo o texto exportado anteriormente. Os dados atuais serão substituídos.
-            </Text>
-            <TextInput
-              style={styles.inputRestaurar}
-              placeholder="Cole o backup aqui..."
-              placeholderTextColor="#ADB5BD"
-              multiline
-              value={textoRestaurar}
-              onChangeText={setTextoRestaurar}
-            />
-            <View style={styles.acoesModal}>
-              <TouchableOpacity
-                style={[styles.botaoModal, styles.botaoCancelarModal]}
-                onPress={() => setModalBackupVisivel(false)}
-              >
-                <Text style={styles.textoBotaoCancelarModal}>Cancelar</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.botaoModal, styles.botaoSalvarModal]}
-                onPress={confirmarRestauracao}
-              >
-                <Text style={styles.textoBotaoSalvarModal}>Restaurar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
 
       {/* Modal para Editar Registro */}
       <Modal
@@ -510,9 +467,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#ADB5BD',
   },
-  iconeEditar: {
-    fontSize: 10,
-  },
   valorLimite: {
     fontSize: 15,
     fontWeight: 'bold',
@@ -545,67 +499,118 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#ADB5BD',
   },
-  botaoDefinirTeto: {
-    backgroundColor: '#E83E8C',
-    borderRadius: 10,
-    paddingVertical: 10,
+  blocoDiarioPainel: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#F8F9FA',
+    borderWidth: 1,
+    borderColor: '#E9ECEF',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
   },
-  textoBotaoDefinirTeto: {
-    color: '#FFFFFF',
-    fontSize: 13,
+  labelDiario: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#495057',
+  },
+  subDiario: {
+    fontSize: 11,
+    color: '#6C757D',
+    marginTop: 2,
+  },
+  valorDiario: {
+    fontSize: 18,
     fontWeight: 'bold',
+  },
+  sufixoDiario: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6C757D',
   },
   botaoAnalise: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFF0F5',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF5F8',
     borderWidth: 1,
     borderColor: '#FFD6E5',
-    borderRadius: 10,
+    borderRadius: 14,
     paddingVertical: 10,
-    gap: 8,
+    paddingHorizontal: 12,
+    marginTop: 4,
   },
-  iconeAnalise: {
-    fontSize: 14,
+  esquerdaBotaoAnalise: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  badgeIconeAnalise: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#FFE3EC',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   textoBotaoAnalise: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#E83E8C',
+    color: '#212529',
+  },
+  subtextoBotaoAnalise: {
+    fontSize: 11,
+    color: '#6C757D',
+    marginTop: 1,
   },
   cardParametros: {
     backgroundColor: '#FFFFFF',
     padding: 12,
     borderRadius: 12,
-    marginBottom: 14,
+    marginTop: 8,
+    marginBottom: 12,
     elevation: 1,
+  },
+  cardUnificado: {
+    backgroundColor: '#FFFFFF',
+    padding: 18,
+    borderRadius: 14,
+    marginTop: 0,
+    marginBottom: 12,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 4,
+  },
+ cabecalhoParametros: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
   },
   tituloParametros: {
     fontSize: 11,
     fontWeight: '700',
     color: '#6C757D',
-    marginBottom: 8,
     textTransform: 'uppercase',
   },
-  gradeParametros: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  itemParametro: {
-    alignItems: 'center',
-  },
-  rotuloParametro: {
-    fontSize: 10,
-    color: '#ADB5BD',
-  },
-  dadoParametro: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    color: '#212529',
+  subtituloParametros: {
+    fontSize: 11,
+    color: '#6C757D',
     marginTop: 2,
+  },
+  badgeEditarCiclo: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#FFF0F5',
+    borderWidth: 1,
+    borderColor: '#FFD6E5',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   secaoTituloLinha: {
     flexDirection: 'row',
@@ -783,32 +788,4 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: 'bold',
   },
-  cardBackup: { backgroundColor: '#FFFFFF', padding: 14, borderRadius: 12, marginTop: 10, elevation: 1 },
-  tituloBackup: { fontSize: 13, fontWeight: 'bold', color: '#343A40' },
-  descBackup: { fontSize: 11, color: '#6C757D', marginTop: 4, marginBottom: 10 },
-  linhaBackup: { flexDirection: 'row', gap: 8 },
-  botaoBackup: {
-    flex: 1,
-    height: 40,
-    borderRadius: 8,
-    backgroundColor: '#FFF0F5',
-    borderWidth: 1,
-    borderColor: '#FFD6E5',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  textoBotaoBackup: { fontSize: 12, fontWeight: 'bold', color: '#E83E8C' },
-  inputRestaurar: {
-    height: 140,
-    backgroundColor: '#F8F9FA',
-    borderWidth: 1,
-    borderColor: '#E9ECEF',
-    borderRadius: 10,
-    padding: 12,
-    fontSize: 12,
-    color: '#212529',
-    textAlignVertical: 'top',
-    marginBottom: 16,
-  },
-  linkAutomatico: { fontSize: 12, fontWeight: '600', color: '#E83E8C', marginBottom: 12 },
 });

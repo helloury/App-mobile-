@@ -1,21 +1,22 @@
 {
   "expo": {
-    "name": "oinkquest",
+    "name": "OinkQuest",
     "slug": "oinkquest",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/icon.png",
     "scheme": "oinkquest",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "icon": "./assets/expo.icon"
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FAFAFA"
     },
     "android": {
+      "package": "com.seuusuario.oinkquest",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFF0F5"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -39,7 +40,8 @@
           "photosPermission": "O OinkQuest usa suas fotos para ler anotações de gastos.",
           "cameraPermission": "O OinkQuest usa a câmera para fotografar anotações de gastos e registrá-los."
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,

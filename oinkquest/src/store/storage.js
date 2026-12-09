@@ -12,12 +12,16 @@ export const CHAVES = {
   missoes: '@oinkquest:v2:missoes',
 };
 
-// Chaves do modelo antigo (só existiam em testes de desenvolvimento)
+// Chaves de versões antigas de desenvolvimento
 const CHAVES_LEGADO = [
   '@oinkquest:gastos',
   '@oinkquest:metas',
   '@oinkquest:config',
   '@oinkquest:missoes',
+  '@oinkquest_gastos',
+  '@oinkquest_missoes',
+  '@oinkquest_missoes_v1',
+  '@oinkquest_configuracoes',
 ];
 
 export async function prepararStorage() {
@@ -26,7 +30,6 @@ export async function prepararStorage() {
     if (salva < 2) {
       await AsyncStorage.multiRemove(CHAVES_LEGADO);
     }
-    // Futuras migrações entram aqui. Exemplo: if (salva < 3) { ...converter dados... }
     if (salva !== VERSAO_ESQUEMA) {
       await AsyncStorage.setItem(CHAVES.versao, String(VERSAO_ESQUEMA));
     }

@@ -4,7 +4,6 @@ export const CATEGORIAS_ACEITAS = ['alimentacao', 'transporte', 'lazer', 'contas
 export const TIPOS_IMAGEM = ['image/jpeg', 'image/png', 'image/webp'];
 export const LIMITE_BASE64 = 6 * 1024 * 1024; // ~4,5 MB de imagem
 
-// Valida o corpo da requisição. Retorna { ok: true, imagemBase64, mimeType } ou { ok: false, erro }.
 export function validarRequisicao(corpo) {
   if (!corpo || typeof corpo !== 'object') return { ok: false, erro: 'Corpo da requisição inválido.' };
   const { imagemBase64, mimeType } = corpo;
@@ -33,8 +32,6 @@ function dataValida(texto) {
   return texto;
 }
 
-// Converte a resposta do modelo em itens seguros. Descarta o que não for aproveitável.
-// Valor sai em CENTAVOS (inteiro), no mesmo padrão do app.
 export function normalizarItens(bruto) {
   const lista = Array.isArray(bruto?.itens) ? bruto.itens : [];
   const itens = [];

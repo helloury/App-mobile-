@@ -1,10 +1,5 @@
 import { CHAVES, carregarDado, salvarDado } from './storage';
 
-// Config:
-//  - salarioCentavos
-//  - lancamentosFixos: [{ id, tipo: 'renda' | 'gasto', grupo: 'extra' | 'moradia' | 'contas' | 'streamings', descricao, valorCentavos }]
-//  - tetoManualCentavos: campo antigo, ignorado. O teto é sempre calculado (renda − gastos fixos).
-//  - diaVirada: dia do mês em que o ciclo reinicia
 const PADRAO = {
   onboardingConcluido: false,
   diaVirada: 1,
@@ -16,7 +11,6 @@ const PADRAO = {
 let config = { ...PADRAO };
 const ouvintes = new Set();
 
-// Retorna a promessa do salvamento, para quem precisar esperar o dado estar gravado.
 function persistir() {
   const gravacao = salvarDado(CHAVES.config, config);
   ouvintes.forEach((fn) => fn());
@@ -25,12 +19,17 @@ function persistir() {
 
 // Valores derivados: nunca são salvos, sempre calculados a partir dos lançamentos.
 export function calcularResumo(cfg) {
+  const lista = Array.isArray(cfg?.lancamentosFixos) ? cfg.lancamentosFixos : [];
+  const salario = Number(cfg?.salarioCentavos) || 0;
+
   const soma = (filtro) =>
-    cfg.lancamentosFixos.filter(filtro).reduce((acc, l) => acc + l.valorCentavos, 0);
+    lista.filter(filtro).reduce((acc, l) => acc + (Number(l.valorCentavos) || 0), 0);
+
   const rendasExtras = soma((l) => l.tipo === 'renda');
   const gastosFixos = soma((l) => l.tipo === 'gasto');
-  const rendaTotal = cfg.salarioCentavos + rendasExtras;
+  const rendaTotal = salario + rendasExtras;
   const tetoCalculado = Math.max(0, rendaTotal - gastosFixos);
+
   return {
     rendaTotal,
     gastosFixos,
@@ -45,7 +44,14 @@ export function calcularResumo(cfg) {
 export const configStore = {
   async carregar() {
     const salvo = await carregarDado(CHAVES.config, {});
-    config = { ...PADRAO, ...salvo };
+    const valido = salvo && typeof salvo === 'object' && !Array.isArray(salvo) ? salvo : {};
+    config = {
+      ...PADRAO,
+      ...valido,
+      diaVirada: Math.min(31, Math.max(1, Number(valido.diaVirada) || 1)),
+      salarioCentavos: Math.max(0, Math.round(Number(valido.salarioCentavos) || 0)),
+      lancamentosFixos: Array.isArray(valido.lancamentosFixos) ? valido.lancamentosFixos : [],
+    };
     ouvintes.forEach((fn) => fn());
   },
   obter() {
@@ -59,23 +65,22 @@ export const configStore = {
   concluirOnboarding({ salarioCentavos, lancamentosFixos, diaVirada }) {
     config = {
       ...PADRAO,
-      salarioCentavos,
-      lancamentosFixos,
-      diaVirada,
+      salarioCentavos: Math.max(0, Math.round(Number(salarioCentavos) || 0)),
+      lancamentosFixos: Array.isArray(lancamentosFixos) ? lancamentosFixos : [],
+      diaVirada: Math.min(31, Math.max(1, Number(diaVirada) || 1)),
       onboardingConcluido: true,
     };
     return persistir();
   },
-  // UPDATE (tela "Editar configuração"): troca renda, gastos fixos e dia de virada.
-  // O teto não é gravado: é recalculado a partir desses valores.
+  // UPDATE (tela "Editar configuração")
   atualizarConfiguracao({ salarioCentavos, lancamentosFixos, diaVirada }) {
-    config = { ...config, salarioCentavos, lancamentosFixos, diaVirada, tetoManualCentavos: null };
+    config = {
+      ...config,
+      salarioCentavos: Math.max(0, Math.round(Number(salarioCentavos) || 0)),
+      lancamentosFixos: Array.isArray(lancamentosFixos) ? lancamentosFixos : [],
+      diaVirada: Math.min(31, Math.max(1, Number(diaVirada) || 1)),
+      tetoManualCentavos: null,
+    };
     return persistir();
-  },
-
-  // Backup
-  substituir(novo) {
-    config = { ...PADRAO, ...novo };
-    persistir();
   },
 };

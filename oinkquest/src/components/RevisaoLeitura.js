@@ -17,18 +17,26 @@ import { gerarId } from '../utils/id';
 
 // Tela de revisão: o usuário confere, corrige ou remove cada item lido da foto
 // antes de qualquer coisa ser salva.
-export default function RevisaoLeitura({ visivel, itensIniciais, categorias, onConfirmar, onCancelar }) {
+export default function RevisaoLeitura({
+  visivel,
+  itensIniciais,
+  categorias,
+  onConfirmar,
+  onCancelar,
+}) {
   const insets = useSafeAreaInsets();
-  const [itens, setItens] = useState(() => preparar(itensIniciais));
+  const categoriaPadrao = categorias?.[0]?.id || 'cat-alimentacao';
+
+  const [itens, setItens] = useState(() => preparar(itensIniciais, categorias, categoriaPadrao));
   const [tentou, setTentou] = useState(false);
 
   // Reinicia a lista a cada nova leitura
   React.useEffect(() => {
     if (visivel) {
-      setItens(preparar(itensIniciais));
+      setItens(preparar(itensIniciais, categorias, categoriaPadrao));
       setTentou(false);
     }
-  }, [visivel, itensIniciais]);
+  }, [visivel, itensIniciais, categorias, categoriaPadrao]);
 
   const atualizar = (id, mudancas) =>
     setItens((lista) => lista.map((i) => (i.id === id ? { ...i, ...mudancas } : i)));
@@ -58,7 +66,10 @@ export default function RevisaoLeitura({ visivel, itensIniciais, categorias, onC
   return (
     <Modal visible={visivel} animationType="slide" onRequestClose={onCancelar}>
       <KeyboardAvoidingView
-        style={[styles.container, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 }]}
+        style={[
+          styles.container,
+          { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8 },
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <Text style={styles.titulo}>Confira os gastos lidos</Text>
@@ -103,14 +114,23 @@ export default function RevisaoLeitura({ visivel, itensIniciais, categorias, onC
                   </TouchableOpacity>
                 </View>
 
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }}>
-                  {categorias.map((c) => (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  style={{ marginTop: 8 }}
+                >
+                  {(categorias || []).map((c) => (
                     <TouchableOpacity
                       key={c.id}
                       style={[styles.chip, item.categoriaId === c.id && styles.chipAtivo]}
                       onPress={() => atualizar(item.id, { categoriaId: c.id })}
                     >
-                      <Text style={[styles.textoChip, item.categoriaId === c.id && styles.textoChipAtivo]}>
+                      <Text
+                        style={[
+                          styles.textoChip,
+                          item.categoriaId === c.id && styles.textoChipAtivo,
+                        ]}
+                      >
                         {c.nome}
                       </Text>
                     </TouchableOpacity>
@@ -127,7 +147,13 @@ export default function RevisaoLeitura({ visivel, itensIniciais, categorias, onC
             onPress={() =>
               setItens((l) => [
                 ...l,
-                { id: gerarId(), descricao: '', valorTexto: '', categoriaId: categorias[0].id, dataGasto: null },
+                {
+                  id: gerarId(),
+                  descricao: '',
+                  valorTexto: '',
+                  categoriaId: categoriaPadrao,
+                  dataGasto: null,
+                },
               ])
             }
           >
@@ -148,7 +174,9 @@ export default function RevisaoLeitura({ visivel, itensIniciais, categorias, onC
             onPress={confirmar}
             disabled={itens.length === 0}
           >
-            <Text style={styles.textoConfirmar}>Salvar {itens.length || ''} gastos</Text>
+            <Text style={styles.textoConfirmar}>
+              {itens.length === 1 ? 'Salvar 1 gasto' : `Salvar ${itens.length || ''} gastos`}
+            </Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -156,12 +184,13 @@ export default function RevisaoLeitura({ visivel, itensIniciais, categorias, onC
   );
 }
 
-function preparar(itens) {
+function preparar(itens, categorias, categoriaPadrao) {
+  const idsValidos = new Set((categorias || []).map((c) => c.id));
   return (itens || []).map((i) => ({
     id: gerarId(),
     descricao: i.descricao || '',
     valorTexto: paraTexto(i.valorCentavos),
-    categoriaId: i.categoriaId,
+    categoriaId: idsValidos.has(i.categoriaId) ? i.categoriaId : categoriaPadrao,
     dataGasto: i.dataGasto || null,
   }));
 }
@@ -194,7 +223,13 @@ const styles = StyleSheet.create({
   inputValor: { width: 88, textAlign: 'right' },
   botaoRemover: { padding: 8 },
   textoRemover: { color: '#DC3545', fontSize: 16, fontWeight: 'bold' },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 14, backgroundColor: '#F1F3F5', marginRight: 6 },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: '#F1F3F5',
+    marginRight: 6,
+  },
   chipAtivo: { backgroundColor: '#E83E8C' },
   textoChip: { fontSize: 12, color: '#495057' },
   textoChipAtivo: { color: '#FFF', fontWeight: 'bold' },

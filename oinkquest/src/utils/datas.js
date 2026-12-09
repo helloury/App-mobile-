@@ -1,5 +1,3 @@
-// Datas são guardadas como texto ISO "AAAA-MM-DD" (data local), que ordena e compara corretamente como string.
-
 const pad = (n) => String(n).padStart(2, '0');
 
 export function paraISO(d) {
@@ -7,7 +5,7 @@ export function paraISO(d) {
 }
 
 function deISO(iso) {
-  const [a, m, d] = iso.split('-').map(Number);
+  const [a, m, d] = String(iso).split('-').map(Number);
   return new Date(a, m - 1, d);
 }
 
@@ -29,13 +27,14 @@ export function rotuloData(iso) {
 }
 
 export function paraBR(iso) {
+  if (!iso || typeof iso !== 'string' || !iso.includes('-')) return '';
   const [a, m, d] = iso.split('-');
   return `${d}/${m}/${a}`;
 }
 
 // "21/10/2026" -> "2026-10-21" (ou null se inválida)
 export function deBR(texto) {
-  const m = String(texto).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const m = String(texto || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (!m) return null;
   const d = Number(m[1]);
   const mo = Number(m[2]);
@@ -46,6 +45,7 @@ export function deBR(texto) {
 }
 
 function rotuloCurto(iso) {
+  if (!iso || typeof iso !== 'string' || !iso.includes('-')) return '';
   const [, m, d] = iso.split('-');
   return `${d}/${m}`;
 }
@@ -54,7 +54,6 @@ function ultimoDiaDoMes(ano, mes) {
   return new Date(ano, mes + 1, 0).getDate();
 }
 
-// Início do ciclo no mês dado (mes pode ser -1 ou 12: o Date ajusta o ano). Meses curtos usam o último dia.
 function inicioCicloEm(ano, mes, dia) {
   const base = new Date(ano, mes, 1);
   const a = base.getFullYear();
@@ -64,12 +63,13 @@ function inicioCicloEm(ano, mes, dia) {
 
 // Ciclo mensal (que começa no "dia de virada") que contém a data informada.
 export function cicloContendo(iso, diaVirada) {
+  const diaSeguro = Math.min(31, Math.max(1, Number(diaVirada) || 1));
   const ref = deISO(iso);
-  let inicio = inicioCicloEm(ref.getFullYear(), ref.getMonth(), diaVirada);
+  let inicio = inicioCicloEm(ref.getFullYear(), ref.getMonth(), diaSeguro);
   if (paraISO(inicio) > iso) {
-    inicio = inicioCicloEm(ref.getFullYear(), ref.getMonth() - 1, diaVirada);
+    inicio = inicioCicloEm(ref.getFullYear(), ref.getMonth() - 1, diaSeguro);
   }
-  const prox = inicioCicloEm(inicio.getFullYear(), inicio.getMonth() + 1, diaVirada);
+  const prox = inicioCicloEm(inicio.getFullYear(), inicio.getMonth() + 1, diaSeguro);
   const fim = new Date(prox.getFullYear(), prox.getMonth(), prox.getDate() - 1);
   return { inicio: paraISO(inicio), fim: paraISO(fim) };
 }
@@ -81,6 +81,7 @@ export function cicloAnterior(ciclo, diaVirada) {
 }
 
 export function dentroDoCiclo(iso, ciclo) {
+  if (!iso || typeof iso !== 'string' || !ciclo) return false;
   return iso >= ciclo.inicio && iso <= ciclo.fim;
 }
 

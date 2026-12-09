@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 
 // Faz o componente re-renderizar sempre que qualquer um dos stores mudar.
-// Depois é só ler os dados direto do store durante o render.
 export function useStore(...stores) {
   const [, setTick] = useState(0);
   useEffect(() => {

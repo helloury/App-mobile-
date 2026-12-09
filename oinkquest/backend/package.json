@@ -6,7 +6,8 @@
   "description": "Backend do OinkQuest: leitura de anotações de gastos com o Gemini",
   "engines": { "node": ">=18" },
   "scripts": {
-    "start": "node --env-file=.env server.js",
+    "start": "node server.js",
+    "dev": "node --env-file=.env server.js",
     "test": "node --test"
   }
 }

@@ -1,10 +1,7 @@
-// Todo valor em dinheiro é guardado em CENTAVOS (número inteiro) para evitar erros de ponto flutuante.
-// Só na tela o valor vira "R$ 12,50".
-
 // Aceita "12,50", "12.50", "1.500,00" ou "1500". Retorna centavos inteiros (nunca negativo).
 export function paraCentavos(texto) {
   if (texto === null || texto === undefined) return 0;
-  let s = String(texto).trim().replace(/\s/g, '');
+  let s = String(texto).trim().replace(/^R\$/i, '').replace(/\s/g, '');
   if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
   const m = s.match(/^(\d*)(?:\.(\d*))?$/);
   if (!m || (!m[1] && !m[2])) return 0;

@@ -14,35 +14,26 @@ import { configStore } from '../store/configStore';
 import { paraCentavos, formatar, paraTexto } from '../utils/dinheiro';
 import { gerarId } from '../utils/id';
 
-// Formulário de configuração (renda, gastos fixos e dia de virada).
-//  - modo "inicio": primeira abertura do app (onboarding). Só aparece uma vez.
-//  - modo "editar": aberto pelo Painel (toque em "Ciclo atual"), já preenchido com os dados salvos.
 export default function FormConfiguracao({ modo = 'inicio' }) {
   const insets = useSafeAreaInsets();
   const editando = modo === 'editar';
 
-  // Segurança: o onboarding só aparece na primeira vez. Se já foi concluído, vai direto ao Painel.
   useEffect(() => {
-    if (!editando && configStore.obter().onboardingConcluido) router.replace('/');
+    if (!editando && configStore.obter().onboardingConcluido) {
+      router.replace('/');
+    }
   }, [editando]);
 
-  // Valores iniciais: vazios no onboarding; os já salvos na edição
   const inicial = useMemo(() => valoresIniciais(editando), [editando]);
 
-  // 1. Configuração de Perfil
   const [salario, setSalario] = useState(inicial.salario);
   const [rendasExtras, setRendasExtras] = useState(inicial.rendasExtras);
   const [mostrarCampoExtra, setMostrarCampoExtra] = useState(false);
   const [valorExtraTemp, setValorExtraTemp] = useState('');
-
-  // 2. Gastos Fixos Pré-Categorizados
   const [gastosFixos, setGastosFixos] = useState(inicial.gastosFixos);
-
-  // 4. Virada do Mês (1 a 31)
   const [diaVirada, setDiaVirada] = useState(inicial.diaVirada);
+  const [salvando, setSalvando] = useState(false);
 
-  // Auxiliares de Cálculo
-  // Todos os valores internos são em CENTAVOS (inteiros)
   const parseNum = (txt) => paraCentavos(txt);
 
   const totalRendas = useMemo(() => {
@@ -59,11 +50,9 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
     );
   }, [gastosFixos]);
 
-  // Teto automático
   const tetoCalculado = Math.max(0, totalRendas - totalGastosFixos);
-  const percComprometido = totalRendas > 0 
-    ? Math.min(100, (totalGastosFixos / totalRendas) * 100) 
-    : 0;
+  const percComprometido =
+    totalRendas > 0 ? Math.min(100, (totalGastosFixos / totalRendas) * 100) : 0;
 
   function adicionarRendaExtra() {
     const v = parseNum(valorExtraTemp);
@@ -77,37 +66,47 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
   }
 
   async function concluir() {
-    // Salva a configuração no armazenamento local (valores em centavos)
-    const lancamentosFixos = [];
-    rendasExtras.forEach((r, idx) =>
-      lancamentosFixos.push({
-        id: gerarId(),
-        tipo: 'renda',
-        grupo: 'extra',
-        descricao: `Renda extra #${idx + 1}`,
-        valorCentavos: r.valor,
-      })
-    );
-    [
-      ['moradia', 'Aluguel / Moradia'],
-      ['contas', 'Contas básicas'],
-      ['streamings', 'Assinaturas e planos'],
-    ].forEach(([grupo, descricao]) => {
-      const v = parseNum(gastosFixos[grupo]);
-      if (v > 0) {
-        lancamentosFixos.push({ id: gerarId(), tipo: 'gasto', grupo, descricao, valorCentavos: v });
-      }
-    });
+    if (salvando) return;
+    setSalvando(true);
+    try {
+      const lancamentosFixos = [];
+      rendasExtras.forEach((r, idx) =>
+        lancamentosFixos.push({
+          id: gerarId(),
+          tipo: 'renda',
+          grupo: 'extra',
+          descricao: `Renda extra #${idx + 1}`,
+          valorCentavos: r.valor,
+        })
+      );
+      [
+        ['moradia', 'Aluguel / Moradia'],
+        ['contas', 'Contas básicas'],
+        ['streamings', 'Assinaturas e planos'],
+      ].forEach(([grupo, descricao]) => {
+        const v = parseNum(gastosFixos[grupo]);
+        if (v > 0) {
+          lancamentosFixos.push({
+            id: gerarId(),
+            tipo: 'gasto',
+            grupo,
+            descricao,
+            valorCentavos: v,
+          });
+        }
+      });
 
-    // Espera gravar no aparelho antes de abrir o Painel, para o app nunca "esquecer" o onboarding.
-    const dados = { salarioCentavos: parseNum(salario), lancamentosFixos, diaVirada };
-    if (editando) {
-      await configStore.atualizarConfiguracao(dados);
-      Alert.alert('Configuração salva! 🐷', 'O teto e o painel foram recalculados.');
-      router.back();
-    } else {
-      await configStore.concluirOnboarding(dados);
-      router.replace('/');
+      const dados = { salarioCentavos: parseNum(salario), lancamentosFixos, diaVirada };
+      if (editando) {
+        await configStore.atualizarConfiguracao(dados);
+        Alert.alert('Configuração salva! 🐷', 'O teto e o painel foram recalculados.');
+        router.back();
+      } else {
+        await configStore.concluirOnboarding(dados);
+        router.replace('/');
+      }
+    } finally {
+      setSalvando(false);
     }
   }
 
@@ -120,7 +119,9 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
         {/* Cabeçalho */}
         <View style={styles.header}>
           <Text style={styles.iconeHeader}>🐷</Text>
-          <Text style={styles.tituloHeader}>{editando ? 'Editar configuração' : 'Configuração da Jornada'}</Text>
+          <Text style={styles.tituloHeader}>
+            {editando ? 'Editar configuração' : 'Configuração da Jornada'}
+          </Text>
           <Text style={styles.subtituloHeader}>
             {editando
               ? 'Altere qualquer valor. O teto mensal é recalculado automaticamente.'
@@ -128,7 +129,7 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
           </Text>
         </View>
 
-        {/* Configuração de Perfil */}
+        {/* 1. Renda Mensal */}
         <View style={styles.cardSecao}>
           <Text style={styles.tituloPasso}>1. Renda Mensal</Text>
           <Text style={styles.labelCampo}>Salário Principal</Text>
@@ -144,7 +145,6 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
             />
           </View>
 
-          {/* Rendas Extras */}
           {rendasExtras.map((item, idx) => (
             <View key={item.id} style={styles.linhaExtra}>
               <Text style={styles.textoLinhaExtra}>+ Renda Extra #{idx + 1}</Text>
@@ -190,7 +190,7 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
           )}
         </View>
 
-        {/* PASSO 2: Gastos Fixos e Assinaturas */}
+        {/* 2. Gastos Fixos e Assinaturas */}
         <View style={styles.cardSecao}>
           <Text style={styles.tituloPasso}>2. Gastos Fixos e Assinaturas</Text>
           <Text style={styles.descSecao}>
@@ -205,9 +205,7 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
               placeholderTextColor="#ADB5BD"
               keyboardType="numeric"
               value={gastosFixos.moradia}
-              onChangeText={(moradia) =>
-                setGastosFixos((prev) => ({ ...prev, moradia }))
-              }
+              onChangeText={(moradia) => setGastosFixos((prev) => ({ ...prev, moradia }))}
             />
           </View>
 
@@ -219,9 +217,7 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
               placeholderTextColor="#ADB5BD"
               keyboardType="numeric"
               value={gastosFixos.contas}
-              onChangeText={(contas) =>
-                setGastosFixos((prev) => ({ ...prev, contas }))
-              }
+              onChangeText={(contas) => setGastosFixos((prev) => ({ ...prev, contas }))}
             />
           </View>
 
@@ -233,27 +229,23 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
               placeholderTextColor="#ADB5BD"
               keyboardType="numeric"
               value={gastosFixos.streamings}
-              onChangeText={(streamings) =>
-                setGastosFixos((prev) => ({ ...prev, streamings }))
-              }
+              onChangeText={(streamings) => setGastosFixos((prev) => ({ ...prev, streamings }))}
             />
           </View>
         </View>
 
-        {/* Teto Mensal Livre  */}
+        {/* 3. Teto Mensal Livre */}
         <View style={styles.cardSecao}>
           <Text style={styles.tituloPasso}>3. Teto Mensal Livre</Text>
           <Text style={styles.descSecao}>
             Calculado automaticamente (Renda total - Gastos Fixos):
           </Text>
 
-          {/* Visor Fixo Não Clicável */}
           <View style={styles.visorTetoFixo}>
             <Text style={styles.valorTetoFixo}>{formatar(tetoCalculado)}</Text>
             <Text style={styles.subtextoTeto}>Valor estimado disponível para gastos diários</Text>
           </View>
 
-          {/* Barra de Proporção Livre vs Comprometido */}
           <View style={styles.barraProporcaoTrilho}>
             <View style={[styles.barraComprometida, { width: `${percComprometido}%` }]} />
           </View>
@@ -263,7 +255,7 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
           </View>
         </View>
 
-        {/* Virada do Mês */}
+        {/* 4. Virada do Mês */}
         <View style={styles.cardSecao}>
           <Text style={styles.tituloPasso}>4. Virada do Mês (O Ciclo)</Text>
           <Text style={styles.descSecao}>
@@ -292,8 +284,15 @@ export default function FormConfiguracao({ modo = 'inicio' }) {
         </View>
 
         {/* Botão de Conclusão */}
-        <TouchableOpacity style={styles.btnIniciar} activeOpacity={0.8} onPress={concluir}>
-          <Text style={styles.txtBtnIniciar}>{editando ? 'Salvar alterações' : 'Começar Jornada'}</Text>
+        <TouchableOpacity
+          style={[styles.btnIniciar, salvando && { opacity: 0.7 }]}
+          activeOpacity={0.8}
+          onPress={concluir}
+          disabled={salvando}
+        >
+          <Text style={styles.txtBtnIniciar}>
+            {editando ? 'Salvar alterações' : 'Começar Jornada'}
+          </Text>
         </TouchableOpacity>
         {editando && (
           <TouchableOpacity style={{ alignItems: 'center', padding: 14 }} onPress={() => router.back()}>
@@ -314,14 +313,15 @@ function valoresIniciais(editando) {
   };
   if (!editando) return vazio;
   const cfg = configStore.obter();
+  const fixos = Array.isArray(cfg.lancamentosFixos) ? cfg.lancamentosFixos : [];
   const somaGrupo = (grupo) =>
-    cfg.lancamentosFixos
+    fixos
       .filter((l) => l.tipo === 'gasto' && l.grupo === grupo)
       .reduce((acc, l) => acc + l.valorCentavos, 0);
   const texto = (centavos) => (centavos > 0 ? paraTexto(centavos) : '');
   return {
     salario: texto(cfg.salarioCentavos),
-    rendasExtras: cfg.lancamentosFixos
+    rendasExtras: fixos
       .filter((l) => l.tipo === 'renda')
       .map((l) => ({ id: l.id, valor: l.valorCentavos })),
     gastosFixos: {
@@ -329,7 +329,7 @@ function valoresIniciais(editando) {
       contas: texto(somaGrupo('contas')),
       streamings: texto(somaGrupo('streamings')),
     },
-    diaVirada: cfg.diaVirada,
+    diaVirada: cfg.diaVirada || 1,
   };
 }
 
@@ -492,7 +492,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#212529',
   },
-  // Visor travado (somente leitura)
   visorTetoFixo: {
     backgroundColor: '#FFF0F5',
     padding: 16,
@@ -521,7 +520,7 @@ const styles = StyleSheet.create({
   },
   barraComprometida: {
     height: '100%',
-    backgroundColor: '#DC3545', 
+    backgroundColor: '#DC3545',
   },
   legendaProporcao: {
     flexDirection: 'row',

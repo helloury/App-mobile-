@@ -15,16 +15,24 @@ let metas = [];
 const ouvintes = new Set();
 
 function persistir() {
-  salvarDado(CHAVES.categorias, metas);
+  const gravacao = salvarDado(CHAVES.categorias, metas);
   ouvintes.forEach((fn) => fn());
+  return gravacao;
 }
 
 const normalizar = (t) =>
-  String(t).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  String(t || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 
 export const categoriasStore = {
   async carregar() {
-    metas = await carregarDado(CHAVES.categorias, []);
+    const salvo = await carregarDado(CHAVES.categorias, []);
+    metas = Array.isArray(salvo)
+      ? salvo.filter((m) => m && typeof m === 'object' && typeof m.id === 'string')
+      : [];
     ouvintes.forEach((fn) => fn());
   },
   inscrever(fn) {
@@ -39,6 +47,10 @@ export const categoriasStore = {
   obterMetas() {
     return metas.filter((m) => !m.arquivada);
   },
+  // Inclui metas arquivadas (usado para histórico e conquistas)
+  obterTodasMetas() {
+    return [...metas];
+  },
   obterPorId(id) {
     return BASE.find((c) => c.id === id) || metas.find((m) => m.id === id) || null;
   },
@@ -50,23 +62,40 @@ export const categoriasStore = {
     return metas.some((m) => m.id === id && !m.arquivada);
   },
 
-  // CREATE (retorna false se já existe categoria com o mesmo nome)
+  // CREATE (retorna false se inválido ou se já existe categoria com o mesmo nome)
   adicionarMeta(nome, alvoCentavos) {
-    if (this.obterCategorias().some((c) => normalizar(c.nome) === normalizar(nome))) return false;
-    metas = [...metas, { id: gerarId(), nome: nome.trim(), alvoCentavos, arquivada: false }];
+    const nomeLimpo = String(nome || '').trim();
+    const alvo = Math.round(Number(alvoCentavos) || 0);
+    if (!nomeLimpo || alvo <= 0) return false;
+    if (this.obterCategorias().some((c) => normalizar(c.nome) === normalizar(nomeLimpo))) {
+      return false;
+    }
+    metas = [...metas, { id: gerarId(), nome: nomeLimpo, alvoCentavos: alvo, arquivada: false }];
     persistir();
     return true;
   },
-  // UPDATE (os gastos apontam para o id, então renomear não quebra o histórico)
+  // UPDATE
   atualizarMeta(id, mudancas) {
-    if (mudancas.nome) {
+    const nomeLimpo =
+      mudancas.nome !== undefined ? String(mudancas.nome || '').trim() : undefined;
+    if (nomeLimpo !== undefined) {
+      if (!nomeLimpo) return false;
       const repetido = this.obterCategorias().some(
-        (c) => c.id !== id && normalizar(c.nome) === normalizar(mudancas.nome)
+        (c) => c.id !== id && normalizar(c.nome) === normalizar(nomeLimpo)
       );
       if (repetido) return false;
     }
+    if (mudancas.alvoCentavos !== undefined && !(Number(mudancas.alvoCentavos) > 0)) {
+      return false;
+    }
     metas = metas.map((m) =>
-      m.id === id ? { ...m, ...mudancas, nome: (mudancas.nome ?? m.nome).trim() } : m
+      m.id === id
+        ? {
+            ...m,
+            ...mudancas,
+            nome: nomeLimpo !== undefined ? nomeLimpo : m.nome,
+          }
+        : m
     );
     persistir();
     return true;
@@ -74,15 +103,6 @@ export const categoriasStore = {
   // DELETE lógico
   arquivarMeta(id) {
     metas = metas.map((m) => (m.id === id ? { ...m, arquivada: true } : m));
-    persistir();
-  },
-
-  // Backup
-  exportar() {
-    return metas;
-  },
-  substituir(lista) {
-    metas = lista;
-    persistir();
+    return persistir();
   },
 };

@@ -1,6 +1,5 @@
 import { API_URL, TEMPO_LIMITE_MS } from '../config/api';
 
-// Categoria que o backend devolve -> id de categoria do app
 const CATEGORIA_POR_NOME = {
   alimentacao: 'cat-alimentacao',
   transporte: 'cat-transporte',
@@ -8,11 +7,10 @@ const CATEGORIA_POR_NOME = {
   contas: 'cat-contas',
 };
 
-// Erro com mensagem pronta para mostrar ao usuário
+const FORMATO_ISO = /^\d{4}-\d{2}-\d{2}$/;
+
 export class ErroLeitura extends Error {}
 
-// Envia a foto ao backend e devolve a lista de itens detectados:
-// [{ descricao, valorCentavos, categoriaId, dataGasto|null }]
 export async function lerAnotacao({ base64, mimeType }) {
   const controle = new AbortController();
   const timer = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
@@ -52,9 +50,10 @@ export async function lerAnotacao({ base64, mimeType }) {
 
   const itens = Array.isArray(dados?.itens) ? dados.itens : [];
   return itens.map((it) => ({
-    descricao: it.descricao,
-    valorCentavos: it.valorCentavos,
-    categoriaId: CATEGORIA_POR_NOME[it.categoria] || 'cat-alimentacao',
-    dataGasto: it.dataGasto || null,
+    descricao: String(it?.descricao || '').trim(),
+    valorCentavos: Math.max(0, Math.round(Number(it?.valorCentavos) || 0)),
+    categoriaId: CATEGORIA_POR_NOME[it?.categoria] || 'cat-alimentacao',
+    dataGasto:
+      typeof it?.dataGasto === 'string' && FORMATO_ISO.test(it.dataGasto) ? it.dataGasto : null,
   }));
 }
