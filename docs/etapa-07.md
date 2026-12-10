@@ -34,10 +34,10 @@ gastosStore.atualizarGasto(id, { valorCentavos: 1500 }); // altera: todas as tel
 
 | Estado global | Store | Quem grava | Quem lê |
 |---|---|---|---|
-| **Gastos** (lista de gastos com valor, data e categoria) | `gastosStore` | Registrar (manual e por foto), Painel (editar e excluir), restauração de backup | Painel, Metas (valor acumulado das metas), exportação de backup |
+| **Gastos** (lista de gastos com valor, data e categoria) | `gastosStore` | Registrar (manual e por foto), Painel (editar e excluir) | Painel, Metas (valor acumulado das metas) |
 | **Configuração** (salário, rendas extras, gastos fixos, dia de virada, onboarding concluído) | `configStore` | Onboarding e tela "Editar configuração" | Painel (teto, ciclo e resumo), `_layout.js` (decide se mostra o onboarding), formulário de configuração |
 | **Categorias e metas** (cofres criados pelo usuário) | `categoriasStore` | Metas | Registrar (lista de categorias), Painel (nomes e totais por categoria), Metas, tela de conferência da leitura por foto |
-| **Progresso das missões** | `missoesStore` | Missões | Missões, backup |
+| **Progresso das missões** | `missoesStore` | Missões | Missões |
 
 **Valores derivados nunca são guardados:** o teto mensal, o total gasto no ciclo, o acumulado de cada meta e a sequência de dias das missões são sempre calculados a partir dos estados acima. Assim, não existe cópia desatualizada.
 
@@ -58,7 +58,6 @@ gastosStore.atualizarGasto(id, { valorCentavos: 1500 }); // altera: todas as tel
 
 **Câmera e galeria**, pela biblioteca `expo-image-picker`, integradas à leitura de anotações de gastos.
 
-**Recurso complementar:** **compartilhamento**, pela API `Share` do React Native, usada para exportar o backup dos dados (Painel → Backup dos dados → Exportar).
 
 ## 5. Justificativa da escolha
 
@@ -99,7 +98,6 @@ No Expo Go, as permissões declaradas são as do próprio Expo Go. Em um build d
 7. Ao confirmar, cada gasto é gravado no **`gastosStore`** (estado global), e o alerta "Gastos salvos!" leva ao Painel.
 8. O Painel e as Metas já mostram os novos gastos, porque estão inscritos no mesmo store.
 
-**Exportar backup (compartilhamento):** Painel → "Backup dos dados" → **Exportar** → o sistema abre a folha de compartilhamento com o JSON de todos os dados.
 
 ## 8. Tratamento de falhas ou indisponibilidade
 
@@ -111,7 +109,6 @@ No Expo Go, as permissões declaradas são as do próprio Expo Go. Em um build d
 | Câmera indisponível (emulador sem câmera, aparelho sem câmera ou erro ao abrir) | A exceção é capturada e aparece "Não foi possível ler: algo deu errado ao abrir a foto. Tente novamente." O app não fecha, e o usuário pode usar a galeria ou o registro manual |
 | Sem internet, servidor desligado ou erro na leitura | Mensagem específica em português. O registro manual continua funcionando offline |
 | Foto sem gastos reconhecíveis | Alerta "Nada encontrado", com dica de foto mais nítida |
-| Falha ao exportar o backup | Alerta "Não foi possível exportar o backup." |
 
 Princípio adotado: **o recurso nativo nunca é obrigatório**. Todo o app funciona pelo teclado numérico, e a câmera só acelera o registro.
 
@@ -162,5 +159,4 @@ Escaneie o QR code com o Expo Go. Testes automatizados do backend: `cd oinkquest
 | 4 | Negar a permissão: Android → Configurações → Apps → Expo Go → Permissões → Câmera → Negar. Depois 📷 → **Tirar foto** | Alerta "Permissão necessária" |
 | 5 | 📷 → **Tirar foto** e cancelar na câmera | Volta à tela sem nenhuma mudança |
 | 6 | Fotografar uma parede | "Nada encontrado" |
-| 7 | **Painel** → Backup dos dados → **Exportar** | Abre a folha de compartilhamento com o JSON |
-| 8 | Desligar o backend e tentar ler uma foto | Mensagem de falta de conexão, e o registro manual segue funcionando |
+| 7 | Desligar o backend e tentar ler uma foto | Mensagem de falta de conexão, e o registro manual segue funcionando |
